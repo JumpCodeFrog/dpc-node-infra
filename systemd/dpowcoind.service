@@ -1,0 +1,48 @@
+# /etc/systemd/system/dpowcoind.service
+# Based on upstream dpowcore-project/dpowcoin contrib/init/dpowcoind.service
+# Hardened Type=notify systemd unit for a public 24/7 Dpowcoin Core node.
+
+[Unit]
+Description=Dpowcoin Core Daemon
+Documentation=https://github.com/dpowcore-project/dpowcoin/blob/master/doc/init.md
+After=network-online.target tor.service
+Wants=network-online.target tor.service
+
+[Service]
+ExecStart=/usr/local/bin/dpowcoind \
+    -pid=/run/dpowcoind/dpowcoind.pid \
+    -conf=/etc/dpowcoin/dpowcoin.conf \
+    -datadir=/var/lib/dpowcoin \
+    -startupnotify='systemd-notify --ready' \
+    -shutdownnotify='systemd-notify --stopping'
+
+# Process management
+Type=notify
+NotifyAccess=all
+PIDFile=/run/dpowcoind/dpowcoind.pid
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=infinity
+TimeoutStopSec=600
+
+# User & directories
+User=dpowcoin
+Group=dpowcoin
+RuntimeDirectory=dpowcoind
+RuntimeDirectoryMode=0710
+ConfigurationDirectory=dpowcoin
+ConfigurationDirectoryMode=0710
+StateDirectory=dpowcoin
+StateDirectoryMode=0710
+
+# Hardening
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateDevices=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

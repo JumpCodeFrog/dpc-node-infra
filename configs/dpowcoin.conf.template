@@ -1,0 +1,45 @@
+# Dpowcoin Core v31.3+ — Public 24/7 Full Node configuration
+# Copy to /etc/dpowcoin/dpowcoin.conf (chmod 640, owner root:dpowcoin)
+# Do NOT commit the populated config with real rpcauth hashes to git.
+
+# --- Network & P2P ---
+server=1
+listen=1
+port=42003
+maxconnections=125
+disablewallet=1
+
+# Optional: uncomment if your VPS provider enforces a strict monthly traffic cap
+# (value in MiB per 24h; 5000 MiB/day ~= 150 GiB/month)
+# maxuploadtarget=5000
+
+# --- Indexes (required for ElectrumX and extended RPC queries) ---
+txindex=1
+coinstatsindex=1
+
+# --- Performance (tuned for 4 GB RAM VPS; lower dbcache=512 on 2 GB RAM) ---
+dbcache=1024
+maxmempool=300
+headerpowcachesize=128
+
+# --- Local JSON-RPC (localhost ONLY, never bind to 0.0.0.0) ---
+rpcbind=127.0.0.1
+rpcallowip=127.0.0.1
+rpcport=42002
+
+# Generate via: ./scripts/gen-rpcauth.sh dpcnode
+# You may specify multiple rpcauth= lines (e.g., separate credentials for ElectrumX and dashboard)
+rpcauth=dpcnode:REPLACE_WITH_RPCAUTH_SALT_AND_HMAC
+
+# --- Tor dual-stack (clearnet IPv4/IPv6 + .onion hidden service) ---
+# NOTE: Using onion= (NOT proxy=) routes only .onion peers through Tor while
+# keeping clearnet IPv4/IPv6 P2P active. Dpowcoin Core 31.x uses network name "onion".
+onion=127.0.0.1:9050
+listenonion=1
+torcontrol=127.0.0.1:9051
+
+# --- Logging ---
+logtimestamps=1
+shrinkdebugfile=1
+# Uncomment temporarily to troubleshoot Tor cookie auth / onion creation:
+# debug=tor

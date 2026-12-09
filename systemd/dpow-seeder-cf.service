@@ -1,0 +1,21 @@
+# /etc/systemd/system/dpow-seeder-cf.service
+# Oneshot uploader triggered every 30 min by dpow-seeder-cf.timer
+
+[Unit]
+Description=Upload Dpowcoin crawled DNS seeds to Cloudflare
+After=network-online.target dpow-seeder.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=seeder
+Group=seeder
+WorkingDirectory=/opt/generic-seeder/cf-uploader
+ExecStart=/opt/generic-seeder/cf-venv/bin/python3 seeder.py
+
+# Hardening
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateDevices=true

@@ -1,0 +1,14 @@
+# /etc/systemd/system/dpow-seeder-cf.timer
+# Periodically pushes fresh Dpowcoin peer IPs from dnsseed.dump to Cloudflare DNS.
+
+[Unit]
+Description=Run Dpowcoin Cloudflare DNS seed uploader every 30 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

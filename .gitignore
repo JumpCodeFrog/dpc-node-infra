@@ -1,0 +1,23 @@
+# Local rendered configs with secrets (never commit)
+configs/dpowcoin.conf
+configs/electrumx.conf
+configs/settings.conf
+*.env
+.env*
+cloudflare.ini
+
+# Keys, certificates, dumps, and logs
+*.key
+*.pem
+*.crt
+*.asc
+*.log
+*.dump
+dnsseed.dump
+wallet.dat
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*~

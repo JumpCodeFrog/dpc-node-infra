@@ -1,0 +1,33 @@
+# /etc/systemd/system/electrumx.service
+# Hardened systemd unit for Dpowcoin ElectrumX server.
+
+[Unit]
+Description=ElectrumX Server for Dpowcoin
+After=network-online.target dpowcoind.service
+Wants=network-online.target dpowcoind.service
+
+[Service]
+Type=simple
+User=electrumx
+Group=electrumx
+WorkingDirectory=/opt/electrumx
+EnvironmentFile=/etc/electrumx.conf
+Environment="PATH=/opt/electrumx/venv/bin:/usr/bin:/bin"
+ExecStart=/opt/electrumx/venv/bin/electrumx_server
+ExecStop=/opt/electrumx/venv/bin/electrumx_rpc -p 8000 stop
+Restart=on-failure
+RestartSec=15
+LimitNOFILE=8192
+TimeoutStopSec=1800
+
+# Directories & hardening
+StateDirectory=electrumx
+StateDirectoryMode=0750
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

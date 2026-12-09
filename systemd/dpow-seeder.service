@@ -1,0 +1,27 @@
+# /etc/systemd/system/dpow-seeder.service
+# Crawler-only mode (no UDP/53 exposed): writes /opt/generic-seeder/dnsseed.dump
+# for Cloudflare upload via dpow-seeder-cf.timer.
+
+[Unit]
+Description=Dpowcoin Network Crawler (generic-seeder)
+After=network-online.target dpowcoind.service
+Wants=network-online.target dpowcoind.service
+
+[Service]
+Type=simple
+User=seeder
+Group=seeder
+WorkingDirectory=/opt/generic-seeder
+ExecStart=/opt/generic-seeder/dnsseed
+Restart=on-failure
+RestartSec=30
+
+# Hardening
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target
