@@ -117,8 +117,9 @@ if [[ "${HARDEN_SSH}" == "1" ]]; then
         fi
     done
     if [[ "${HAS_KEYS}" -eq 1 ]]; then
-        install -d -m 0755 /etc/ssh/sshd_config.d
-        cat > /etc/ssh/sshd_config.d/99-dpc-hardening.conf <<'EOF'
+        install -d -m 0755 /etc/ssh/sshd_config.d /run/sshd
+        rm -f /etc/ssh/sshd_config.d/99-dpc-hardening.conf
+        cat > /etc/ssh/sshd_config.d/01-dpc-hardening.conf <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
