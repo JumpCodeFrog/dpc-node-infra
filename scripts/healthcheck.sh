@@ -45,6 +45,7 @@ CHAIN_JSON="$(dpowcoin-cli "${CLI_ARGS[@]}" getblockchaininfo)" || {
 }
 NET_JSON="$(dpowcoin-cli "${CLI_ARGS[@]}" getnetworkinfo)"
 PEERS_JSON="$(dpowcoin-cli "${CLI_ARGS[@]}" getpeerinfo)"
+EXPLORER_HEIGHT="$(curl -fsS --max-time 8 "${EXPLORER_API}" 2>/dev/null || true)"
 
 BLOCKS="$(jq -r '.blocks' <<< "${CHAIN_JSON}")"
 HEADERS="$(jq -r '.headers' <<< "${CHAIN_JSON}")"
@@ -66,7 +67,8 @@ echo "Sync:       blocks=${BLOCKS} / headers=${HEADERS} (${PROG}%), IBD=${IBD}, 
 # getblockchaininfo reports headers=0. Show presync progress from peers instead.
 PRESYNC="$(jq -r '[.[].presynced_headers // -1] | max // -1' <<< "${PEERS_JSON}")"
 if [[ "${HEADERS}" -eq 0 && "${PRESYNC}" -gt 0 ]]; then
-    PRESYNC_TARGET="$(jq -r '[.[].startingheight // 0] | max // 0' <<< "${PEERS_JSON}")"
+    PRESYNC_TARGET=0
+    [[ "${EXPLORER_HEIGHT}" =~ ^[0-9]+$ ]] && PRESYNC_TARGET="${EXPLORER_HEIGHT}"
     if [[ "${PRESYNC_TARGET}" -gt 0 ]]; then
         PRESYNC_PCT="$(awk -v a="${PRESYNC}" -v b="${PRESYNC_TARGET}" 'BEGIN { printf "%.2f", a * 100 / b }')"
         echo "Presync:    headers ${PRESYNC} / ~${PRESYNC_TARGET} (${PRESYNC_PCT}%) — PoW anti-DoS stage, normal on first start"
@@ -92,7 +94,6 @@ if [[ -z "${ONION_ADDRS}" ]]; then
     echo "[WARN] No .onion local address yet — verify tor.service, torrc ControlPort, and debian-tor group."
 fi
 
-EXPLORER_HEIGHT="$(curl -fsS --max-time 8 "${EXPLORER_API}" 2>/dev/null || true)"
 if [[ "${EXPLORER_HEIGHT}" =~ ^[0-9]+$ ]]; then
     DIFF="$((EXPLORER_HEIGHT - BLOCKS))"
     echo "Explorer:   height=${EXPLORER_HEIGHT} (delta=${DIFF} blocks)"
