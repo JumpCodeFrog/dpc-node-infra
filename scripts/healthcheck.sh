@@ -44,6 +44,7 @@ CHAIN_JSON="$(dpowcoin-cli "${CLI_ARGS[@]}" getblockchaininfo)" || {
     exit 1
 }
 NET_JSON="$(dpowcoin-cli "${CLI_ARGS[@]}" getnetworkinfo)"
+PEERS_JSON="$(dpowcoin-cli "${CLI_ARGS[@]}" getpeerinfo)"
 
 BLOCKS="$(jq -r '.blocks' <<< "${CHAIN_JSON}")"
 HEADERS="$(jq -r '.headers' <<< "${CHAIN_JSON}")"
@@ -60,6 +61,19 @@ CLEAR_ADDRS="$(jq -r '[.localaddresses[]? | select(.address | endswith(".onion")
 
 echo "Node:       ${SUBVER}"
 echo "Sync:       blocks=${BLOCKS} / headers=${HEADERS} (${PROG}%), IBD=${IBD}, disk=${SIZE_GB} GiB"
+
+# During initial header presync (anti-DoS PoW check before storing headers),
+# getblockchaininfo reports headers=0. Show presync progress from peers instead.
+PRESYNC="$(jq -r '[.[].presynced_headers // -1] | max // -1' <<< "${PEERS_JSON}")"
+if [[ "${HEADERS}" -eq 0 && "${PRESYNC}" -gt 0 ]]; then
+    PRESYNC_TARGET="$(jq -r '[.[].startingheight // 0] | max // 0' <<< "${PEERS_JSON}")"
+    if [[ "${PRESYNC_TARGET}" -gt 0 ]]; then
+        PRESYNC_PCT="$(awk -v a="${PRESYNC}" -v b="${PRESYNC_TARGET}" 'BEGIN { printf "%.2f", a * 100 / b }')"
+        echo "Presync:    headers ${PRESYNC} / ~${PRESYNC_TARGET} (${PRESYNC_PCT}%) — PoW anti-DoS stage, normal on first start"
+    else
+        echo "Presync:    headers ${PRESYNC} — PoW anti-DoS stage, normal on first start"
+    fi
+fi
 echo "Peers:      total=${CONN_TOTAL} (in=${CONN_IN}, out=${CONN_OUT})"
 echo "Clearnet:   ${CLEAR_ADDRS:-none detected yet}"
 echo "Tor Onion:  ${ONION_ADDRS:-not announced yet}"
@@ -67,7 +81,11 @@ echo "Tor Onion:  ${ONION_ADDRS:-not announced yet}"
 EXIT_CODE=0
 
 if [[ "${CONN_IN}" -eq 0 ]]; then
-    echo "[WARN] connections_in=0 — check UFW/provider firewall on 42003/tcp (or wait ~15 min after start)."
+    if [[ "${IBD}" == "true" ]]; then
+        echo "[INFO] connections_in=0 — expected during initial sync; peers start connecting after IBD."
+    else
+        echo "[WARN] connections_in=0 — check UFW/provider firewall on 42003/tcp (or wait a few hours for addr propagation)."
+    fi
 fi
 
 if [[ -z "${ONION_ADDRS}" ]]; then

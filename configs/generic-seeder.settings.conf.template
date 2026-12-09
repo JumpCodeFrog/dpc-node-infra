@@ -1,13 +1,17 @@
-// generic-seeder configuration template for Dpowcoin (DPC)
-// Copy to /opt/generic-seeder/settings.conf (chmod 640, owner root:seeder)
-// NEVER commit settings.conf containing a real Cloudflare API token!
+# generic-seeder configuration template for Dpowcoin (DPC)
+# Rendered by scripts/03-install-seeder.sh into /opt/generic-seeder/settings.conf
+# (chmod 640, owner root:seeder). NEVER commit a settings.conf with a real token!
+#
+# IMPORTANT: full-line comments must start with '#'. This file is parsed both by
+# libconfig (dnsseed) and by Python configparser (cf-uploader); configparser
+# does not understand lines starting with '//'.
 
 protocol_version="70016"
 init_proto_version="209"
 min_peer_proto_version="31800"
 caddr_time_version="31402"
 
-// Dpowcoin mainnet network magic: 0xf29f4afb
+# Dpowcoin mainnet network magic: 0xf29f4afb
 pchMessageStart_0 = "0xf2"
 pchMessageStart_1 = "0x9f"
 pchMessageStart_2 = "0x4a"
@@ -15,19 +19,19 @@ pchMessageStart_3 = "0xfb"
 
 wallet_port="42003"
 
-// Fixed from upstream example (dpowcoin.org -> dpowcore.org)
+# Fixed from upstream example (dpowcoin.org -> dpowcore.org)
 explorer_url="https://explorer.dpowcore.org/api/getblockcount"
 second_explorer_url=""
 explorer_requery_seconds="60"
 
-// Fallback minimum block height if explorer_url is unreachable
+# Fallback minimum block height if explorer_url is unreachable
 block_count="260000"
 
-// Bootstrap crawl starting from our local node + known mainnet seed IP
-seed_1="127.0.0.1"
+# Bootstrap crawl: our own public node + known mainnet nodes
+seed_1="__NODE_PUBLIC_IP__"
 seed_2="173.212.243.200"
-seed_3=""
-seed_4=""
+seed_3="51.15.18.10"
+seed_4="13.140.154.90"
 seed_5=""
 seed_6=""
 seed_7=""
@@ -35,8 +39,8 @@ seed_8=""
 seed_9=""
 seed_10=""
 
-// Cloudflare API mode (scoped API token with Zone:DNS:Edit for cf_domain ONLY)
-cf_domain="YOUR_DOMAIN_HERE"
+# Cloudflare API mode (scoped API token with Zone:DNS:Edit for cf_domain ONLY)
+cf_domain="__CF_DOMAIN__"
 cf_domain_prefix="seed"
-cf_api_key="REPLACE_WITH_CLOUDFLARE_API_TOKEN"
+cf_api_key="__CF_API_TOKEN__"
 cf_seed_dump="dnsseed.dump"

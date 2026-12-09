@@ -41,23 +41,8 @@ apt-get install -y --no-install-recommends \
     ufw \
     unattended-upgrades
 
-log "2/7 Configuring swap (${SWAP_SIZE_GB}G if none active)..."
-if [[ "${SWAP_SIZE_GB}" -gt 0 ]]; then
-    if [[ -z "$(swapon --show --noheadings)" ]]; then
-        if [[ ! -f /swapfile ]]; then
-            fallocate -l "${SWAP_SIZE_GB}G" /swapfile || dd if=/dev/zero of=/swapfile bs=1M count="$((SWAP_SIZE_GB * 1024))" status=progress
-            chmod 600 /swapfile
-            mkswap /swapfile
-        fi
-        swapon /swapfile
-        grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
-        sysctl -w vm.swappiness=10 >/dev/null
-        echo 'vm.swappiness=10' > /etc/sysctl.d/99-dpowcoin-swap.conf
-        log "Swap enabled: $(swapon --show --noheadings)"
-    else
-        log "Swap already active, skipping creation."
-    fi
-fi
+log "2/7 Ensuring /swapfile of at least ${SWAP_SIZE_GB}G..."
+SWAP_SIZE_GB="${SWAP_SIZE_GB}" "${SCRIPT_DIR}/setup-swap.sh"
 
 log "3/7 Configuring UFW firewall (SSH=${SSH_PORT}/tcp, P2P=42003/tcp; RPC 42002 stays closed)..."
 ufw default deny incoming
