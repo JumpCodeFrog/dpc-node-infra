@@ -95,6 +95,25 @@ sudo dpowcoin-cli -conf=/etc/dpowcoin/cli.conf -netinfo 4
 
 Требует свой домен, перенесённый на бесплатный тариф Cloudflare, и API-токен с правами **только** `Zone → DNS → Edit` на нужную зону.
 
+Краулер не зависит от Cloudflare и от синхронизации ноды, поэтому его можно поставить сразу:
+
+```bash
+sudo ./scripts/03-install-seeder.sh
+```
+
+Скрипт ставит зависимости, создаёт пользователя `seeder`, клонирует и собирает `dnsseed` в `/opt/generic-seeder`, создаёт venv с библиотекой `cloudflare`, рендерит `settings.conf` (в `seed_1` подставляется публичный IP ноды) и запускает `dpow-seeder.service`.
+
+Когда домен активен в Cloudflare, подключи токен (ввод скрытый, токен проверяется через API и не попадает в историю shell):
+
+```bash
+sudo CF_DOMAIN=dpcnode.cv ./scripts/03-install-seeder.sh --configure-cloudflare
+```
+
+После этого включается `dpow-seeder-cf.timer` (выгрузка каждые 30 минут).
+
+<details>
+<summary>Ручная установка (то же самое, что делает скрипт)</summary>
+
 ```bash
 sudo apt-get install -y build-essential libboost-all-dev libssl-dev libcurl4-openssl-dev libconfig++-dev python3-venv git
 sudo useradd --system --user-group --home-dir /opt/generic-seeder --shell /usr/sbin/nologin seeder || true
@@ -117,6 +136,8 @@ sudo install -m 0644 systemd/dpow-seeder-cf.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now dpow-seeder.service dpow-seeder-cf.timer
 ```
+
+</details>
 
 Проверка: спустя 3–5 минут выполни `sudo systemctl start dpow-seeder-cf.service`, проверь `journalctl -u dpow-seeder-cf.service` и `nslookup seed.<your-domain>`.
 
