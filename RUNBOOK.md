@@ -143,11 +143,26 @@ sudo systemctl enable --now dpow-seeder.service dpow-seeder-cf.timer
 
 ## 6. Этап 3: `ElectrumX` (после 100% синхронизации `dpowcoind`)
 
-1. Создай отдельную RPC-учётку `./scripts/gen-rpcauth.sh electrumx`, добавь её `rpcauth=...` в `/etc/dpowcoin/dpowcoin.conf` и перезапусти `dpowcoind`.
-2. Установи зависимости и клонируй `dpowcore-project/electrumx` в `/opt/electrumx` согласно `HowToSetup.rst` (venv + `rocksdb` + `uvloop`).
-3. Выпусти TLS-сертификат Let's Encrypt через `certbot --dns-cloudflare` и настрой deploy-hook, который копирует `fullchain.pem` / `privkey.pem` в `/etc/electrumx/ssl/` (`chown root:electrumx`, `chmod 640`) и перезапускает `electrumx`.
-4. Скопируй `configs/electrumx.conf.template` → `/etc/electrumx.conf` (`root:electrumx`, `0640`), `systemd/electrumx.service` → `/etc/systemd/system/electrumx.service`, открой порты в UFW (`sudo ufw allow 50002/tcp` и при необходимости `50004/tcp`) и запусти `sudo systemctl enable --now electrumx`.
-5. Проверь SSL-рукопожатие: `openssl s_client -connect electrum.<your-domain>:50002`.
+После того как `dpowcoind` полностью синхронизировался (`IBD=false`, `txindex.synced=true`), а домен или поддомен указывает A-записью на IP сервера:
+
+```bash
+sudo ELECTRUM_DOMAIN=electrum.example.com ./scripts/04-install-electrumx.sh
+```
+
+Скрипт:
+1. Проверит готовность `dpowcoind` и `txindex`.
+2. Поставит системные зависимости (`librocksdb-dev`, `certbot` и др.), соберёт `dpowcore-project/electrumx` в `/opt/electrumx/venv`.
+3. Создаст отдельную RPC-учётку `electrumx` в `/etc/dpowcoin/dpowcoin.conf` и конфиг `/etc/electrumx.conf` (`CACHE_MB=400`, `DB_ENGINE=rocksdb`).
+4. Выпустит TLS-сертификат Let's Encrypt (по умолчанию `TLS_MODE=standalone` через порт `80/tcp`, с авто-хуком копирования в `/etc/electrumx/ssl/`; для Cloudflare DNS-01 передай `TLS_MODE=cloudflare` при наличии `/etc/letsencrypt/cloudflare.ini`).
+5. Откроет порты `50002/tcp` (SSL) и `50004/tcp` (WSS) в UFW, установит `systemd/electrumx.service` и запустит индексацию.
+
+Проверка после запуска:
+
+```bash
+sudo journalctl -u electrumx -f
+sudo /opt/electrumx/venv/bin/electrumx_rpc -p 8000 getinfo
+openssl s_client -connect electrum.example.com:50002 -servername electrum.example.com </dev/null
+```
 
 ## 7. Обновление `dpowcoind` на новую версию (например, `32.x`)
 

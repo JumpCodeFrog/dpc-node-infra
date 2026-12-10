@@ -51,6 +51,7 @@ dpc-node-infra/
     ├── 01-bootstrap-vps.sh                   # Базовая подготовка Ubuntu 24.04 / Debian 12 + UFW + swap + Tor
     ├── 02-install-dpowcoin.sh                # Установка и обновление dpowcoind (GPG + SHA256SUMS, x86_64/arm64)
     ├── 03-install-seeder.sh                  # Сборка generic-seeder, venv, юниты, ввод Cloudflare-токена
+    ├── 04-install-electrumx.sh               # Установка ElectrumX (RocksDB, uvloop, SSL Let's Encrypt)
     ├── setup-swap.sh                         # Увеличение /swapfile до SWAP_SIZE_GB (по умолчанию 2 GB)
     ├── gen-rpcauth.sh                        # Генератор rpcauth (HMAC-SHA256) и cli.conf
     └── healthcheck.sh                        # Проверка синхронизации, пиров, Tor .onion и отставания от эксплорера
