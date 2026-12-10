@@ -111,6 +111,14 @@ sudo CF_DOMAIN=dpcnode.cv ./scripts/03-install-seeder.sh --configure-cloudflare
 
 После этого включается `dpow-seeder-cf.timer` (выгрузка каждые 30 минут).
 
+Если используешь не Cloudflare, а обычного DNS-провайдера с поддержкой `NS`-записи (например FreeDNS): создай A-запись `dpcnode.example.com → <IP_VPS>` и `NS`-запись `dpcseed.example.com → dpcnode.example.com`, затем включи встроенный UDP/53-сервер:
+
+```bash
+sudo SEED_HOST=dpcseed.example.com SEED_NS=dpcnode.example.com ./scripts/03-install-seeder.sh --configure-local-dns
+```
+
+*(Сервер биндится строго на публичный IPv4 `::ffff:<IP_VPS>:53` под пользователем `seeder` с `CAP_NET_BIND_SERVICE` и не конфликтует с `systemd-resolved` на `127.0.0.53:53`.)*
+
 <details>
 <summary>Ручная установка (то же самое, что делает скрипт)</summary>
 

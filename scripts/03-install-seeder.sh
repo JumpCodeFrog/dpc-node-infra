@@ -11,11 +11,17 @@
 #       Prompt for a Cloudflare API token (hidden input, or piped via stdin),
 #       write it into settings.conf and enable the 30-minute DNS upload timer.
 #
+#   sudo SEED_HOST=dpcseed.example.com SEED_NS=dpcnode.example.com ./scripts/03-install-seeder.sh --configure-local-dns
+#       Run generic-seeder's built-in UDP/53 DNS server as the unprivileged 'seeder'
+#       user (via CAP_NET_BIND_SERVICE) bound to the node's public IPv4 (so
+#       systemd-resolved on 127.0.0.53:53 is untouched) and open 53/udp in UFW.
+#
 # Optional environment overrides:
 #   SEEDER_DIR=/opt/generic-seeder
 #   SEEDER_REPO=https://github.com/dpowcore-project/generic-seeder.git
 #   NODE_PUBLIC_IP=<auto-detected>
 #   CF_PREFIX=seed
+#   SEED_MBOX=hostmaster.<SEED_NS>
 
 set -euo pipefail
 
@@ -164,8 +170,48 @@ configure_cloudflare() {
     echo "Test now:  sudo systemctl start dpow-seeder-cf.service && journalctl -u dpow-seeder-cf.service -n 30"
 }
 
+configure_local_dns() {
+    [[ -x "${SEEDER_DIR}/dnsseed" ]] || die "${SEEDER_DIR}/dnsseed not found; run $0 first."
+    [[ -n "${SEED_HOST:-}" ]] || die "Set SEED_HOST, e.g. SEED_HOST=dpcseed.example.com"
+    [[ -n "${SEED_NS:-}" ]] || die "Set SEED_NS (A-record pointing to this VPS), e.g. SEED_NS=dpcnode.example.com"
+    [[ "${SEED_HOST}" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || die "Invalid SEED_HOST: ${SEED_HOST}"
+    [[ "${SEED_NS}" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || die "Invalid SEED_NS: ${SEED_NS}"
+
+    local mbox="${SEED_MBOX:-hostmaster.${SEED_NS}}"
+    local ip="${NODE_PUBLIC_IP:-}"
+    if [[ -z "${ip}" ]]; then
+        ip="$(curl -4 -fsS --max-time 8 https://api.ipify.org || true)"
+    fi
+    [[ "${ip}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Could not detect public IPv4; set NODE_PUBLIC_IP."
+
+    log "Configuring systemd drop-in for local UDP/53 DNS mode on ${ip}:53..."
+    install -d -m 0755 /etc/systemd/system/dpow-seeder.service.d
+    cat > /etc/systemd/system/dpow-seeder.service.d/local-dns.conf <<EOF
+[Service]
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ExecStart=
+ExecStart=${SEEDER_DIR}/dnsseed -a ::ffff:${ip} -p 53 -h ${SEED_HOST} -n ${SEED_NS} -m ${mbox}
+EOF
+
+    if ufw status 2>/dev/null | grep -q "Status: active"; then
+        ufw allow 53/udp comment 'Dpowcoin DNS Seeder'
+    fi
+
+    systemctl disable --now dpow-seeder-cf.timer 2>/dev/null || true
+    systemctl daemon-reload
+    systemctl restart dpow-seeder.service
+    sleep 2
+    systemctl is-active --quiet dpow-seeder.service || die "dpow-seeder.service failed to start."
+
+    log "Local DNS seeder active on ${ip}:53 (host=${SEED_HOST}, ns=${SEED_NS})."
+    echo "Ensure NS record '${SEED_HOST} -> ${SEED_NS}' exists in your DNS provider, then test:"
+    echo "  dig @${ip} ${SEED_HOST} A"
+}
+
 case "${MODE}" in
     install)                install_seeder ;;
     --configure-cloudflare) configure_cloudflare ;;
+    --configure-local-dns)  configure_local_dns ;;
     *)                      die "Unknown mode: ${MODE}" ;;
 esac
