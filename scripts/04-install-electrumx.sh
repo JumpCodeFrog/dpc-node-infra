@@ -208,6 +208,11 @@ certbot "${CERT_ARGS[@]}"
 LIVE_DIR="/etc/letsencrypt/live/${ELECTRUM_DOMAIN}"
 [[ -f "${LIVE_DIR}/fullchain.pem" && -f "${LIVE_DIR}/privkey.pem" ]] \
     || die "Certificate files missing in ${LIVE_DIR}."
+CERT_CHANGED=0
+if ! cmp -s "${LIVE_DIR}/fullchain.pem" "${SSL_DIR}/fullchain.pem" 2>/dev/null \
+    || ! cmp -s "${LIVE_DIR}/privkey.pem" "${SSL_DIR}/privkey.pem" 2>/dev/null; then
+    CERT_CHANGED=1
+fi
 install -o root -g electrumx -m 0640 "${LIVE_DIR}/fullchain.pem" "${SSL_DIR}/fullchain.pem"
 install -o root -g electrumx -m 0640 "${LIVE_DIR}/privkey.pem" "${SSL_DIR}/privkey.pem"
 
@@ -219,7 +224,10 @@ fi
 
 install -m 0644 "${REPO_ROOT}/systemd/electrumx.service" /etc/systemd/system/electrumx.service
 systemctl daemon-reload
-systemctl enable --now electrumx
+systemctl enable electrumx
+if [[ "${CERT_CHANGED}" -eq 1 ]] || ! systemctl is-active --quiet electrumx; then
+    systemctl restart electrumx
+fi
 sleep 3
 systemctl --no-pager -l status electrumx | head -n 20
 
