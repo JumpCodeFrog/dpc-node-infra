@@ -1,0 +1,14 @@
+# /etc/systemd/system/dpc-healthcheck.service
+# Periodic full-stack health check with state-tracked Telegram alerts.
+
+[Unit]
+Description=Dpowcoin VPS Full-Stack Health Check
+After=network-online.target dpowcoind.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/dpc-node-infra/scripts/healthcheck-alert.sh
+# Keep timer green even when healthcheck exits 1/2 so systemd logs output cleanly
+SuccessExitStatus=0 1 2
+PrivateTmp=true
+NoNewPrivileges=true
