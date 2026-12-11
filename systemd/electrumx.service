@@ -20,7 +20,10 @@ RestartSec=15
 LimitNOFILE=8192
 TimeoutStopSec=1800
 
-# Directories & hardening
+# Directories, OOM limits & hardening (prevent RocksDB/session spikes from OOMing dpowcoind)
+OOMScoreAdjust=200
+MemoryHigh=1280M
+MemoryMax=1536M
 StateDirectory=electrumx
 StateDirectoryMode=0750
 PrivateTmp=true

@@ -16,7 +16,10 @@ ExecStart=/opt/generic-seeder/dnsseed
 Restart=on-failure
 RestartSec=30
 
-# Hardening
+# Hardening & resource limits
+OOMScoreAdjust=300
+MemoryHigh=256M
+MemoryMax=512M
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=true

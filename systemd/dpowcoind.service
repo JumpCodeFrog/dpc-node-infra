@@ -35,7 +35,10 @@ ConfigurationDirectoryMode=0710
 StateDirectory=dpowcoin
 StateDirectoryMode=0710
 
-# Hardening
+# Hardening & OOM protection (protect core node on shared 4 GB VPS)
+OOMScoreAdjust=-500
+MemoryHigh=2560M
+MemoryMax=3072M
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=true
