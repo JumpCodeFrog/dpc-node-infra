@@ -6,20 +6,20 @@
                     Internet (IPv4 / IPv6 / Tor)
                                  │
           ┌──────────────────────┼──────────────────────┐
-          │ :42003 (P2P v1/v2)   │ :50002 (SSL)         │ Cloudflare DNS API
+          │ :42003 (P2P v1/v2)   │ :50002 SSL / :50004 WSS  │ Cloudflare API (or :53/udp)
           ▼                      ▼                      ▼
 ┌───────────────────┐   ┌──────────────────┐   ┌────────────────────┐
-│  dpowcoind v31.3  │◄──┤    ElectrumX     │   │   generic-seeder   │
-│  (Full Node)      │   │  (Python >=3.10) │   │   (Network Crawler)│
-│  txindex=1        │   └──────────────────┘   └────────────────────┘
-│  RPC :42002 (lo)  │
-└────────┬──────────┘
-         │ 127.0.0.1:42002 (JSON-RPC)
-         ▼
-┌───────────────────┐
-│   dpc-dashboard   │ ──► Reverse Proxy (Caddy/Nginx) или SSH-туннель
-│   (Go Web/TUI)    │
-└───────────────────┘
+│  dpowcoind v31.3  │◄──┤  ElectrumX 2.0   │   │   generic-seeder   │
+│  (Full Node)      │   │ (RocksDB+uvloop) │   │   (Network Crawler)│
+│  txindex=1        │   │  RPC :8000 (lo)  │   └────────────────────┘
+│  RPC :42002 (lo)  │   └────────┬─────────┘
+└────────┬──────────┘            │
+         │ 127.0.0.1:42002       │ 127.0.0.1:8000
+         ▼                       ▼
+┌──────────────────────────────────────────┐
+│  dpc-healthcheck.timer (every 15 min)    │ ──► Telegram Bot API (on state change)
+│  scripts/healthcheck-alert.sh (0 RAM)    │
+└──────────────────────────────────────────┘
 ```
 
 ## Принципы безопасности
@@ -29,10 +29,11 @@
 3. **Минимальная поверхность атаки (UFW):**
    - `22/tcp` — SSH (только ключи, `PasswordAuthentication no`).
    - `42003/tcp` — публичный P2P Dpowcoin.
-   - `50002/tcp` — ElectrumX SSL (если включён).
-   - `80/443/tcp` — только при публикации статус-страницы или продлении Let's Encrypt.
-   - Порт `42002/tcp` (RPC) **никогда** не открывается наружу.
-4. **Непривилегированные системные пользователи:** отдельные Linux-пользователи `dpowcoin`, `electrumx`, `seeder` с ограниченными правами `systemd` (`ProtectSystem=full`, `NoNewPrivileges=true`).
+   - `50002/tcp` и `50004/tcp` — ElectrumX SSL и WSS (plaintext `50001` закрыт).
+   - `53/udp` — только при использовании локального DNS-режима `generic-seeder` (в режиме Cloudflare API закрыт).
+   - `80/tcp` — временно открывается certbot только при HTTP-01 продлении Let's Encrypt.
+   - Порты `42002/tcp` (RPC ноды) и `8000/tcp` (RPC ElectrumX) **никогда** не открываются наружу.
+4. **Непривилегированные системные пользователи и OOM-защита:** отдельные Linux-пользователи `dpowcoin`, `electrumx`, `seeder` с изоляцией `systemd` (`ProtectSystem=full`, `NoNewPrivileges=true`) и лимитами `MemoryHigh`/`MemoryMax` + `OOMScoreAdjust=-500` на `dpowcoind.service`.
 
 ## Целевой `dpowcoin.conf` для публичной VPS-ноды
 
@@ -85,5 +86,6 @@ torcontrol=127.0.0.1:9051
 - Ключевые переменные среды:
   - `COIN=Dpowcoin`, `NET=mainnet`, `DB_ENGINE=rocksdb`, `EVENT_LOOP_POLICY=uvloop`
   - `DAEMON_URL=http://electrumx:<rpcpass>@127.0.0.1:42002/` (отдельная запись `rpcauth` в `dpowcoin.conf`)
-  - `SERVICES=ssl://:50002,wss://:50004,rpc://127.0.0.1:8000` (либо апстрим-порты `22002`/`22003`, если нужно совместимое со штатным гайдом распределение; RPC строго на `127.0.0.1`)
+  - `SERVICES=ssl://:50002,wss://:50004,rpc://127.0.0.1:8000` (полностью совместимо с `dpowcore-project/webwallet-api-server` через `ELECTRUM_HOST=<domain>`, `ELECTRUM_PORT=50002`, `ELECTRUM_VERIFY_SSL=true`; RPC строго на `127.0.0.1`)
   - `SSL_CERTFILE=/etc/electrumx/ssl/fullchain.pem` / `SSL_KEYFILE=/etc/electrumx/ssl/privkey.pem` — копируются из Let's Encrypt через certbot deploy-hook с правами `0640` (`root:electrumx`).
+  - `BANNER_FILE=/etc/electrumx/banner.txt` — опциональный баннер приветствия (`configs/electrumx.banner.txt`).

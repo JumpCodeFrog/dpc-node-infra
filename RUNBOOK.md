@@ -172,7 +172,33 @@ sudo /opt/electrumx/venv/bin/electrumx_rpc -p 8000 getinfo
 openssl s_client -connect electrum.example.com:50002 -servername electrum.example.com </dev/null
 ```
 
-## 7. Обновление `dpowcoind` на новую версию (например, `32.x`)
+## 7. Мониторинг (Telegram-алерты) и бэкап ключей ноды
+
+### Автоматические проверки раз в 15 минут (`dpc-healthcheck.timer`)
+
+`scripts/healthcheck.sh` проверяет весь стек целиком (`dpowcoind`, `tor`, `electrumx`, отставание высоты, срок действия TLS-сертификата за 14 дней, `generic-seeder` и заполнение диска), а `scripts/healthcheck-alert.sh` отправляет уведомление в Telegram только при переходе в `WARN`/`FAIL` и при восстановлении `RECOVERED`:
+
+```bash
+sudo install -o root -g root -m 0600 configs/healthcheck-alert.env.template /etc/dpowcoin/healthcheck-alert.env
+sudo nano /etc/dpowcoin/healthcheck-alert.env   # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, NODE_LABEL
+
+sudo install -m 0644 systemd/dpc-healthcheck.service /etc/systemd/system/
+sudo install -m 0644 systemd/dpc-healthcheck.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dpc-healthcheck.timer
+sudo systemctl start dpc-healthcheck.service    # тестовый запуск
+```
+
+### Офлайн-бэкап `.onion` ключа и конфигов (без блокчейна)
+
+Чтобы при переезде на новый VPS сохранить постоянный `.onion`-адрес и настройки без переноса блокчейна:
+
+```bash
+sudo ./scripts/backup-node-keys.sh /root/dpc-backups
+# Скопируй полученный tar.gz (chmod 600) на офлайн-машину через scp и удали копию с VPS
+```
+
+## 8. Обновление `dpowcoind` на новую версию (например, `32.x`)
 
 1. Проверь release notes на `https://github.com/dpowcore-project/dpowcoin/releases` (особенно при мажорном переходе `31.x` → `32.x` — не требуется ли удалить `mempool.dat` или сделать реиндекс).
 2. Запусти единую команду обновления:
@@ -184,7 +210,7 @@ sudo ./scripts/02-install-dpowcoin.sh 32.0
 Скрипт сам проверит GPG + SHA256, аккуратно остановит `dpowcoind`, обновит бинарники в `/usr/local/bin/` и снова запустит сервис.
 3. Проверь статус: `sudo ./scripts/healthcheck.sh` и `journalctl -u dpowcoind -n 50`.
 
-## 8. Как передать пользу сообществу
+## 9. Как передать пользу сообществу
 
 1. После 2+ недель стабильного аптайма (99%+) открой issue/PR в `dpowcore-project/dpowcoin` или напиши в Telegram (`@dpowcore` / `@dpowcoin`) / Discord с предложением добавить твой DNS-сид в `src/kernel/chainparams.cpp`.
 2. Поделись публичным `.onion`-адресом ноды и эндпоинтом `ElectrumX`.
