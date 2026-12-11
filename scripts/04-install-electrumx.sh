@@ -46,7 +46,7 @@ warn() { printf '\n[WARN] %s\n' "$*" >&2; }
 die()  { printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
 
 [[ "${EUID}" -eq 0 ]] || die "Run as root (e.g. sudo ELECTRUM_DOMAIN=... $0)."
-[[ -n "${ELECTRUM_DOMAIN}" ]] || die "Set ELECTRUM_DOMAIN, e.g. ELECTRUM_DOMAIN=dpcnode.mooo.com"
+[[ -n "${ELECTRUM_DOMAIN}" ]] || die "Set ELECTRUM_DOMAIN, e.g. ELECTRUM_DOMAIN=electrum.example.com"
 [[ "${ELECTRUM_DOMAIN}" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || die "Invalid ELECTRUM_DOMAIN: ${ELECTRUM_DOMAIN}"
 [[ "${TLS_MODE}" == "standalone" || "${TLS_MODE}" == "cloudflare" ]] || die "TLS_MODE must be 'standalone' or 'cloudflare'."
 [[ -f "${DPOWCOIN_CONF}" ]] || die "Missing ${DPOWCOIN_CONF}. Deploy and sync dpowcoind first."
