@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Bash syntax check
+        run: |
+          for f in scripts/*.sh; do
+            echo "Checking syntax: $f"
+            bash -n "$f"
+          done
+
+      - name: ShellCheck
+        run: shellcheck -S warning scripts/*.sh
+
+      - name: Validate systemd unit formatting
+        run: |
+          python3 - <<'PY'
+          import configparser, glob, sys
+          for path in sorted(glob.glob("systemd/*")):
+              cp = configparser.ConfigParser(interpolation=None, strict=False)
+              cp.read(path, encoding="utf-8")
+              assert "Unit" in cp, f"{path}: missing [Unit] section"
+              if path.endswith(".service"):
+                  assert "Service" in cp, f"{path}: missing [Service] section"
+              if path.endswith(".timer"):
+                  assert "Timer" in cp, f"{path}: missing [Timer] section"
+              print(f"OK: {path}")
+          PY
