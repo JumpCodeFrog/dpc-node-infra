@@ -1,0 +1,4 @@
+Welcome to JumpCodeFrog's public Dpowcoin (DPC) ElectrumX server!
+Node: Dpowcoin Core v31.3 (txindex=1, BIP324 P2P v2)
+Tor v3 P2P: 2romromzl7scvupkvqzlmbpuwdyxlhgvg4u3cf22fiu5tath6aao7eqd.onion:42003
+Docs & scripts: https://github.com/JumpCodeFrog/dpc-node-infra

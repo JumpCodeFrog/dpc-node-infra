@@ -13,10 +13,14 @@ EVENT_LOOP_POLICY=uvloop
 #   ./scripts/gen-rpcauth.sh electrumx
 DAEMON_URL=http://electrumx:REPLACE_WITH_RPCPASSWORD@127.0.0.1:42002/
 
-# Standard Electrum SSL (50002) + WSS (50004 for web wallets) + localhost-only RPC (8000).
-# Note: upstream dpowcore-project HowToSetup.rst uses 22002 (SSL) / 22003 (WSS) —
-# adjust ports and UFW rules if you want to mirror upstream custom ports.
+# Standard Electrum SSL (50002) + WSS (50004 for browser/web wallets) + localhost-only RPC (8000).
+# Compatible with dpowcore-project/webwallet-api-server via:
+#   ELECTRUM_HOST=<your-domain>  ELECTRUM_PORT=50002  ELECTRUM_VERIFY_SSL=true
+# Upstream HowToSetup.rst example uses 22002 (SSL) / 22003 (WSS) — adjust if desired.
 SERVICES=ssl://:50002,wss://:50004,rpc://127.0.0.1:8000
+
+# Optional greeting banner shown by Electrum clients (copy configs/electrumx.banner.txt)
+# BANNER_FILE=/etc/electrumx/banner.txt
 
 # TLS certificate copied by a certbot deploy hook into /etc/electrumx/ssl/
 # with permissions 640 (root:electrumx), since /etc/letsencrypt/live is root-only.
